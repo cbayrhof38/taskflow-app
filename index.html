@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow – Aufgabenverwaltung</title>
+<script src="https://res.cdn.office.net/teams-js/2.22.0/js/MicrosoftTeams.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f3f4f8; --surface:#ffffff; --surface2:#f0f2f7;
+  --border:#e2e6ef; --accent:#4f7cff; --accent2:#7c5cff;
+  --success:#3ecf8e; --warn:#f59e0b; --danger:#f87171;
+  --text:#1a1d2e; --text2:#6b7280; --text3:#b0b7c3; --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'DM Sans','Segoe UI',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;}
+
+.shell{display:flex;flex-direction:column;height:100vh;}
+
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;color:white;flex-shrink:0;}
+.logo-text{font-family:'DM Serif Display',serif;font-size:19px;color:var(--text);}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.user-chip{display:flex;align-items:center;gap:7px;}
+.avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;}
+.uname{font-size:12px;color:var(--text2);}
+
+/* Stats */
+.stats{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;}
+.stat{flex:1;padding:9px 15px;display:flex;align-items:center;gap:9px;border-right:1px solid var(--border);}
+.stat:last-child{border-right:none;flex:2;}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.slabel{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;}
+.sval{font-size:20px;font-weight:700;line-height:1;}
+.prog{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:5px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease;}
+
+/* Body */
+.body-row{display:flex;flex:1;overflow:hidden;position:relative;}
+
+/* Sidebar */
+.sidebar{width:192px;background:var(--surface);border-right:1px solid var(--border);padding:14px 0;flex-shrink:0;overflow-y:auto;display:flex;flex-direction:column;}
+.sec{padding:0 10px;margin-bottom:18px;}
+.sec-title{font-size:9px;text-transform:uppercase;letter-spacing:1.1px;color:var(--text3);padding:0 8px;margin-bottom:5px;font-weight:600;}
+.nav{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--text2);transition:all .15s;user-select:none;}
+.nav:hover{background:var(--surface2);color:var(--text);}
+.nav.active{background:rgba(79,124,255,.1);color:var(--accent);}
+.badge{margin-left:auto;background:var(--surface2);color:var(--text2);font-size:10px;padding:1px 6px;border-radius:20px;}
+.nav.active .badge{background:rgba(79,124,255,.15);color:var(--accent);}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* Main */
+.main{flex:1;overflow-y:auto;padding:16px 20px;}
+.main::-webkit-scrollbar{width:5px;}
+.main::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* Toolbar */
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.search-wrap{flex:1;position:relative;min-width:160px;}
+.search-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none;}
+.search-inp{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:7px 10px 7px 32px;font-family:inherit;font-size:13px;color:var(--text);outline:none;transition:border-color .2s;}
+.search-inp:focus{border-color:var(--accent);}
+.search-inp::placeholder{color:var(--text3);}
+.fsel{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-family:inherit;font-size:13px;color:var(--text2);outline:none;cursor:pointer;}
+.vtoggle{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:7px;overflow:hidden;}
+.vbtn{padding:7px 10px;background:none;border:none;color:var(--text3);cursor:pointer;transition:all .15s;}
+.vbtn.active{background:var(--accent);color:white;}
+
+/* Buttons */
+.btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;border:none;padding:8px 16px;border-radius:7px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s;white-space:nowrap;}
+.btn:hover{opacity:.88;transform:translateY(-1px);}
+.btn-s{background:var(--surface2);border:1px solid var(--border);color:var(--text2);padding:8px 16px;border-radius:7px;font-family:inherit;font-size:13px;cursor:pointer;transition:all .15s;}
+.btn-s:hover{border-color:var(--accent);color:var(--text);}
+
+/* Cards */
+.tgroup{margin-bottom:20px;}
+.ghdr{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.gtitle{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text2);}
+.gline{flex:1;height:1px;background:var(--border);}
+.gcount{font-size:10px;color:var(--text3);}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;margin-bottom:5px;display:flex;align-items:flex-start;gap:11px;cursor:pointer;transition:all .15s;position:relative;}
+.card:hover{border-color:rgba(79,124,255,.35);background:var(--surface2);transform:translateX(2px);}
+.card.done{opacity:.5;}
+.cb{width:17px;height:17px;border:2px solid var(--border);border-radius:5px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;margin-top:2px;}
+.card.done .cb{background:var(--success);border-color:var(--success);}
+.cb:hover{border-color:var(--accent);}
+.cbody{flex:1;min-width:0;}
+.ctitle{font-size:13px;font-weight:500;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card.done .ctitle{text-decoration:line-through;color:var(--text2);}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.tag{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500;}
+.ph{background:rgba(248,113,113,.12);color:#ef4444;}
+.pm{background:rgba(245,158,11,.12);color:#d97706;}
+.pl{background:rgba(62,207,142,.12);color:#059669;}
+.pc{background:rgba(79,124,255,.1);color:var(--accent);}
+.due{font-size:10px;color:var(--text2);display:flex;align-items:center;gap:3px;}
+.due.ov{color:var(--danger);}
+.assign{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:white;flex-shrink:0;}
+.del-btn{background:none;border:none;color:var(--text3);cursor:pointer;padding:2px;border-radius:4px;transition:color .15s;flex-shrink:0;}
+.del-btn:hover{color:var(--danger);}
+
+/* Kanban */
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start;}
+.kcol{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.khdr{padding:10px 13px;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--border);}
+.kdot{width:7px;height:7px;border-radius:50%;}
+.ktitle{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text2);}
+.kcount{margin-left:auto;font-size:10px;color:var(--text3);}
+.kcards{padding:8px;display:flex;flex-direction:column;gap:6px;}
+.kcard{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 11px;cursor:pointer;transition:all .15s;}
+.kcard:hover{border-color:rgba(79,124,255,.35);transform:translateY(-1px);box-shadow:0 3px 12px rgba(0,0,0,.08);}
+.kcard-title{font-size:12px;font-weight:500;margin-bottom:6px;line-height:1.4;}
+
+/* Panel */
+.overlay{display:none;position:absolute;inset:0;background:rgba(15,17,30,.35);z-index:50;backdrop-filter:blur(2px);}
+.overlay.open{display:block;}
+.panel{position:absolute;top:0;right:0;bottom:0;width:350px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;z-index:51;box-shadow:-8px 0 32px rgba(0,0,0,.1);}
+.overlay.open .panel{transform:translateX(0);}
+.phdr{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.ptitle{font-family:'DM Serif Display',serif;font-size:19px;}
+.pclose{width:28px;height:28px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:17px;transition:all .15s;}
+.pclose:hover{background:var(--danger);color:white;border-color:var(--danger);}
+.pbody{flex:1;overflow-y:auto;padding:16px 18px;}
+.pbody::-webkit-scrollbar{width:4px;}
+.pbody::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.pfooter{padding:14px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;}
+.fg{margin-bottom:14px;}
+.flabel{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text2);margin-bottom:6px;font-weight:600;}
+.fc{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 12px;font-family:inherit;font-size:13px;color:var(--text);outline:none;transition:border-color .2s;}
+.fc:focus{border-color:var(--accent);}
+.fc::placeholder{color:var(--text3);}
+.fc.err{border-color:var(--danger);}
+textarea.fc{min-height:65px;resize:vertical;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* Empty & Toast */
+.empty{text-align:center;padding:50px 20px;color:var(--text3);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-title{font-size:14px;color:var(--text2);}
+.toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%) translateY(60px);background:white;border:1px solid var(--success);border-radius:8px;padding:10px 20px;font-size:13px;color:var(--success);z-index:200;opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.1);}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+@media(max-width:640px){
+  .sidebar{display:none;}
+  .panel{width:100%;}
+  .kanban{grid-template-columns:1fr;}
+  .stats .stat:nth-child(4){display:none;}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <span class="logo-text" id="logoText">TaskFlow</span>
+    </div>
+    <div class="hdr-right">
+      <div class="user-chip">
+        <div class="avatar" id="avatar">?</div>
+        <span class="uname" id="uname"></span>
+      </div>
+      <button class="btn" id="newBtn">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Neue Aufgabe
+      </button>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="body-row">
+    <nav class="sidebar">
+      <div class="sec">
+        <div class="sec-title">Filter</div>
+        <div class="nav active" data-f="alle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Alle<span class="badge" id="b-alle">0</span></div>
+        <div class="nav" data-f="offen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>Offen<span class="badge" id="b-offen">0</span></div>
+        <div class="nav" data-f="meine"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Meine<span class="badge" id="b-meine">0</span></div>
+        <div class="nav" data-f="faellig"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>Überfällig<span class="badge" id="b-faellig">0</span></div>
+        <div class="nav" data-f="erledigt"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Erledigt<span class="badge" id="b-erledigt">0</span></div>
+      </div>
+      <div class="sec">
+        <div class="sec-title">Kategorie</div>
+        <div class="nav" data-f="Marketing"><span class="cdot" style="background:#4f7cff"></span>Marketing</div>
+        <div class="nav" data-f="IT"><span class="cdot" style="background:#7c5cff"></span>IT</div>
+        <div class="nav" data-f="HR"><span class="cdot" style="background:#3ecf8e"></span>HR</div>
+        <div class="nav" data-f="Finanzen"><span class="cdot" style="background:#f59e0b"></span>Finanzen</div>
+        <div class="nav" data-f="Sonstiges"><span class="cdot" style="background:#f87171"></span>Sonstiges</div>
+      </div>
+    </nav>
+
+    <main class="main" id="mainArea">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="search-inp" id="searchInp" placeholder="Aufgaben suchen…">
+        </div>
+        <select class="fsel" id="prioSel">
+          <option value="">Alle Prioritäten</option>
+          <option value="Hoch">Hoch</option>
+          <option value="Mittel">Mittel</option>
+          <option value="Niedrig">Niedrig</option>
+        </select>
+        <div class="vtoggle">
+          <button class="vbtn active" id="vList" title="Liste"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+          <button class="vbtn" id="vKanban" title="Kanban"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18"/><rect x="10" y="3" width="5" height="11"/><rect x="17" y="3" width="5" height="15"/></svg></button>
+        </div>
+      </div>
+      <div id="container"></div>
+    </main>
+
+    <div class="overlay" id="overlay">
+      <div class="panel" id="panel">
+        <div class="phdr">
+          <span class="ptitle" id="panelTitle">Neue Aufgabe</span>
+          <button class="pclose" id="pClose">×</button>
+        </div>
+        <div class="pbody">
+          <div class="fg"><label class="flabel">Titel *</label><input class="fc" id="fTitle" placeholder="Aufgabentitel…"></div>
+          <div class="fg"><label class="flabel">Beschreibung</label><textarea class="fc" id="fDesc" placeholder="Details…"></textarea></div>
+          <div class="frow">
+            <div class="fg"><label class="flabel">Priorität</label>
+              <select class="fc" id="fPrio"><option value="Mittel">Mittel</option><option value="Hoch">Hoch</option><option value="Niedrig">Niedrig</option></select></div>
+            <div class="fg"><label class="flabel">Kategorie</label>
+              <select class="fc" id="fCat"><option value="Sonstiges">Sonstiges</option><option value="Marketing">Marketing</option><option value="IT">IT</option><option value="HR">HR</option><option value="Finanzen">Finanzen</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label class="flabel">Fälligkeitsdatum</label><input class="fc" type="date" id="fDue"></div>
+            <div class="fg"><label class="flabel">Zugewiesen an</label><input class="fc" id="fAssign" placeholder="Name / Kürzel"></div>
+          </div>
+        </div>
+        <div class="pfooter">
+          <button class="btn-s" id="pCancel">Abbrechen</button>
+          <button class="btn" id="pSave">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ── Teams SDK ──
+let userInitials = '';
+(async () => {
+  try {
+    await microsoftTeams.app.initialize();
+    const ctx = await microsoftTeams.app.getContext();
+    microsoftTeams.app.registerOnThemeChangeHandler(t => applyTheme(t));
+    applyTheme(ctx.app?.theme || 'default');
+    const name = ctx.user?.displayName || ctx.user?.userPrincipalName || '';
+    if (name) {
+      userInitials = name.split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
+      document.getElementById('avatar').textContent = userInitials;
+      document.getElementById('uname').textContent = name.split(' ')[0];
+    }
+    if (ctx.channel?.displayName) document.getElementById('logoText').textContent = 'TaskFlow · ' + ctx.channel.displayName;
+    microsoftTeams.app.notifySuccess();
+  } catch(e) {
+    document.getElementById('uname').textContent = 'Demo';
+    document.getElementById('avatar').textContent = '👤';
+  }
+  render();
+})();
+
+function applyTheme(t) {
+  const r = document.documentElement;
+  if (t === 'dark') {
+    r.style.setProperty('--bg','#1b1a19'); r.style.setProperty('--surface','#2d2c2b');
+    r.style.setProperty('--surface2','#3b3a39'); r.style.setProperty('--border','#484644');
+    r.style.setProperty('--text','#f3f2f1'); r.style.setProperty('--text2','#c8c6c4'); r.style.setProperty('--text3','#797775');
+  } else if (t === 'contrast') {
+    r.style.setProperty('--bg','#000'); r.style.setProperty('--surface','#000');
+    r.style.setProperty('--surface2','#1f1f1f'); r.style.setProperty('--border','#fff');
+    r.style.setProperty('--text','#fff'); r.style.setProperty('--text2','#ffff01'); r.style.setProperty('--accent','#ffff01');
+  } else {
+    r.style.setProperty('--bg','#f3f4f8'); r.style.setProperty('--surface','#ffffff');
+    r.style.setProperty('--surface2','#f0f2f7'); r.style.setProperty('--border','#e2e6ef');
+    r.style.setProperty('--text','#1a1d2e'); r.style.setProperty('--text2','#6b7280'); r.style.setProperty('--text3','#b0b7c3');
+  }
+}
+
+// ── Data ──
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem('tf_azure') || '[]'); } catch(e) {}
+if (!tasks.length) {
+  const d = n => { const x = new Date(); x.setDate(x.getDate()+n); return x.toISOString().split('T')[0]; };
+  tasks = [
+    {id:1,title:'Quartalsbericht Q2 erstellen',desc:'Zahlen aller Abteilungen zusammenführen.',prio:'Hoch',cat:'Finanzen',due:d(3),assignee:'AK',done:false},
+    {id:2,title:'Teams-Integration testen',desc:'App in Teams prüfen.',prio:'Hoch',cat:'IT',due:d(-1),assignee:'MS',done:false},
+    {id:3,title:'Newsletter-Kampagne planen',desc:'Redaktionsplan Q3.',prio:'Mittel',cat:'Marketing',due:d(10),assignee:'LM',done:false},
+    {id:4,title:'Onboarding-Dokumente aktualisieren',desc:'',prio:'Niedrig',cat:'HR',due:d(14),assignee:'JB',done:true},
+    {id:5,title:'Lizenz-Review Software',desc:'',prio:'Mittel',cat:'IT',due:d(5),assignee:'MS',done:false},
+  ];
+  save();
+}
+
+function save() { try { localStorage.setItem('tf_azure', JSON.stringify(tasks)); } catch(e) {} }
+
+let filter = 'alle', view = 'list', editId = null;
+
+// ── Nav ──
+document.querySelectorAll('.nav').forEach(el => el.addEventListener('click', () => {
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  filter = el.dataset.f;
+  render();
+}));
+document.getElementById('vList').addEventListener('click', () => { view='list'; document.getElementById('vList').classList.add('active'); document.getElementById('vKanban').classList.remove('active'); render(); });
+document.getElementById('vKanban').addEventListener('click', () => { view='kanban'; document.getElementById('vKanban').classList.add('active'); document.getElementById('vList').classList.remove('active'); render(); });
+document.getElementById('searchInp').addEventListener('input', render);
+document.getElementById('prioSel').addEventListener('change', render);
+
+// ── Panel ──
+document.getElementById('newBtn').addEventListener('click', () => openPanel(null));
+document.getElementById('pClose').addEventListener('click', closePanel);
+document.getElementById('pCancel').addEventListener('click', closePanel);
+document.getElementById('pSave').addEventListener('click', saveTask);
+document.getElementById('overlay').addEventListener('click', e => { if (e.target === document.getElementById('overlay')) closePanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+
+function openPanel(id) {
+  editId = id;
+  const t = id ? tasks.find(t => t.id === id) : null;
+  document.getElementById('panelTitle').textContent = t ? 'Aufgabe bearbeiten' : 'Neue Aufgabe';
+  document.getElementById('fTitle').value = t ? t.title : '';
+  document.getElementById('fTitle').classList.remove('err');
+  document.getElementById('fDesc').value = t ? (t.desc||'') : '';
+  document.getElementById('fPrio').value = t ? t.prio : 'Mittel';
+  document.getElementById('fCat').value = t ? t.cat : 'Sonstiges';
+  document.getElementById('fDue').value = t ? (t.due||'') : '';
+  document.getElementById('fAssign').value = t ? (t.assignee||'') : '';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('fTitle').focus(), 50);
+}
+function closePanel() { document.getElementById('overlay').classList.remove('open'); editId = null; }
+function saveTask() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { document.getElementById('fTitle').classList.add('err'); document.getElementById('fTitle').focus(); return; }
+  const data = { title, desc: document.getElementById('fDesc').value.trim(), prio: document.getElementById('fPrio').value, cat: document.getElementById('fCat').value, due: document.getElementById('fDue').value, assignee: document.getElementById('fAssign').value.trim() };
+  if (editId) { Object.assign(tasks.find(t => t.id === editId), data); toast('✓ Gespeichert'); }
+  else { tasks.push({ id: Date.now(), done: false, ...data }); toast('✓ Aufgabe erstellt'); }
+  save(); closePanel(); render();
+}
+
+// ── Helpers ──
+function getFiltered() {
+  const q = (document.getElementById('searchInp').value||'').toLowerCase();
+  const p = document.getElementById('prioSel').value;
+  const today = new Date(); today.setHours(0,0,0,0);
+  return tasks.filter(t => {
+    const mq = !q || t.title.toLowerCase().includes(q) || (t.desc||'').toLowerCase().includes(q);
+    const mp = !p || t.prio === p;
+    let mf = true;
+    if (filter==='offen') mf=!t.done;
+    else if (filter==='erledigt') mf=t.done;
+    else if (filter==='faellig') mf=!t.done&&!!t.due&&new Date(t.due)<today;
+    else if (filter==='meine') mf=!t.done&&userInitials&&(t.assignee||'').toUpperCase().includes(userInitials);
+    else if (!['alle','offen','erledigt','faellig','meine'].includes(filter)) mf=t.cat===filter;
+    return mq&&mp&&mf;
+  });
+}
+const pc = p => p==='Hoch'?'ph':p==='Mittel'?'pm':'pl';
+const fd = d => d ? new Date(d).toLocaleDateString('de-DE',{day:'2-digit',month:'short'}) : '';
+const isOv = (d,dn) => { if(!d||dn)return false; const t=new Date();t.setHours(0,0,0,0);return new Date(d)<t; };
+
+// ── Render ──
+function render() {
+  // Stats
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tot=tasks.length, done=tasks.filter(t=>t.done).length, open=tasks.filter(t=>!t.done).length;
+  const over=tasks.filter(t=>!t.done&&t.due&&new Date(t.due)<today).length;
+  const mine=tasks.filter(t=>!t.done&&userInitials&&(t.assignee||'').toUpperCase().includes(userInitials)).length;
+  const pct=tot?Math.round(done/tot*100):0;
+  [{k:'alle',v:tot},{k:'offen',v:open},{k:'erledigt',v:done},{k:'faellig',v:over},{k:'meine',v:mine}]
+    .forEach(({k,v})=>{ const el=document.getElementById('b-'+k); if(el) el.textContent=v; });
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="sdot" style="background:#4f7cff"></div><div><div class="slabel">Gesamt</div><div class="sval">${tot}</div></div></div>
+    <div class="stat"><div class="sdot" style="background:#f59e0b"></div><div><div class="slabel">Offen</div><div class="sval">${open}</div></div></div>
+    <div class="stat"><div class="sdot" style="background:#3ecf8e"></div><div><div class="slabel">Erledigt</div><div class="sval">${done}</div></div></div>
+    <div class="stat"><div class="sdot" style="background:#f87171"></div><div><div class="slabel">Überfällig</div><div class="sval">${over}</div></div></div>
+    <div class="stat"><div style="width:100%"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="slabel">Fortschritt</span><span style="font-size:10px;color:var(--text2)">${pct}%</span></div><div class="prog"><div class="prog-fill" style="width:${pct}%"></div></div></div></div>`;
+
+  const f = getFiltered();
+  const c = document.getElementById('container');
+
+  if (view === 'kanban') {
+    const op=f.filter(t=>!t.done), ip=f.filter(t=>t.inProgress&&!t.done), dn=f.filter(t=>t.done);
+    c.innerHTML=`<div class="kanban">
+      ${[{l:'Offen',d:'#4f7cff',items:f.filter(t=>!t.done&&!t.inProgress)},{l:'In Bearbeitung',d:'#f59e0b',items:f.filter(t=>t.inProgress&&!t.done)},{l:'Erledigt',d:'#3ecf8e',items:f.filter(t=>t.done)}].map(col=>`
+      <div class="kcol">
+        <div class="khdr"><div class="kdot" style="background:${col.d}"></div><span class="ktitle">${col.l}</span><span class="kcount">${col.items.length}</span></div>
+        <div class="kcards">${col.items.length?col.items.map(t=>`
+          <div class="kcard" data-id="${t.id}">
+            <div class="kcard-title">${t.title}</div>
+            <div class="meta"><span class="tag ${pc(t.prio)}" style="font-size:9px">${t.prio}</span><span class="tag pc" style="font-size:9px">${t.cat}</span></div>
+            ${t.due?`<div class="due" style="margin-top:6px;font-size:10px">${fd(t.due)}</div>`:''}
+          </div>`).join(''):'<div style="color:var(--text3);font-size:12px;padding:8px;text-align:center">Leer</div>'}
+        </div>
+      </div>`).join('')}
+    </div>`;
+  } else {
+    if (!f.length) { c.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-title">Keine Aufgaben gefunden</div></div>'; }
+    else {
+      const op=f.filter(t=>!t.done), dn=f.filter(t=>t.done);
+      c.innerHTML=
+        (op.length?`<div class="tgroup"><div class="ghdr"><span class="gtitle">Offen</span><div class="gline"></div><span class="gcount">${op.length}</span></div>${op.map(cardHTML).join('')}</div>`:'')+
+        (dn.length?`<div class="tgroup"><div class="ghdr"><span class="gtitle">Erledigt</span><div class="gline"></div><span class="gcount">${dn.length}</span></div>${dn.map(cardHTML).join('')}</div>`:'');
+    }
+  }
+
+  // Bind events
+  c.querySelectorAll('[data-id]').forEach(el => el.addEventListener('click', e => {
+    if (e.target.closest('[data-cb]') || e.target.closest('[data-del]')) return;
+    openPanel(parseInt(el.dataset.id));
+  }));
+  c.querySelectorAll('[data-cb]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); toggleDone(parseInt(el.dataset.cb)); }));
+  c.querySelectorAll('[data-del]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); delTask(parseInt(el.dataset.del)); }));
+}
+
+function cardHTML(t) {
+  const ov=isOv(t.due,t.done), ini=(t.assignee||'?').substring(0,2).toUpperCase();
+  return `<div class="card${t.done?' done':''}" data-id="${t.id}">
+    <div class="cb" data-cb="${t.id}">${t.done?`<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>`:''}</div>
+    <div class="cbody">
+      <div class="ctitle">${t.title}</div>
+      <div class="meta">
+        <span class="tag ${pc(t.prio)}">${t.prio}</span>
+        <span class="tag pc">${t.cat}</span>
+        ${t.due?`<span class="due${ov?' ov':''}">${ov?'⚠ ':''}${fd(t.due)}</span>`:''}
+      </div>
+    </div>
+    <div class="assign" title="${t.assignee||''}">${ini}</div>
+    <button class="del-btn" data-del="${t.id}" title="Löschen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg></button>
+  </div>`;
+}
+
+function toggleDone(id) { const t=tasks.find(t=>t.id===id); if(t){t.done=!t.done;save();render();toast(t.done?'✓ Erledigt':'Wieder geöffnet');} }
+function delTask(id) { if(!confirm('Aufgabe löschen?'))return; tasks=tasks.filter(t=>t.id!==id); save(); render(); toast('🗑 Gelöscht'); }
+function toast(msg) { const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2500); }
+</script>
+</body>
+</html>
